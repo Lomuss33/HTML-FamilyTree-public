@@ -73,9 +73,22 @@ test("guest suggestions need the access code, consent and the site origin, and a
 
 test("a global rate limit stops floods without recording visitor addresses", async t => {
   const { publicUrl } = await start(t, { rateLimit: { max: 2, windowMs: 60_000 } });
+  // Junk from strangers does not use up the relatives' quota.
+  for (let i = 0; i < 5; i += 1) assert.equal((await post(publicUrl, suggestion({ accessCode: "wrong" }))).status, 403);
   assert.equal((await post(publicUrl, suggestion())).status, 201);
   assert.equal((await post(publicUrl, suggestion())).status, 201);
+  const limited = await post(publicUrl, suggestion());
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) > 0);
+});
+
+test("guessing the access code is capped by a global attempt limit", async t => {
+  let clock = Date.parse("2026-01-01T00:00:00Z");
+  const { publicUrl } = await start(t, { rateLimit: { maxAttempts: 3, windowMs: 60_000 }, now: () => clock });
+  for (let i = 0; i < 3; i += 1) assert.equal((await post(publicUrl, suggestion({ accessCode: "guess-" + i }))).status, 403);
   assert.equal((await post(publicUrl, suggestion())).status, 429);
+  clock += 60_000;
+  assert.equal((await post(publicUrl, suggestion())).status, 201);
 });
 
 test("the review API needs the administrator key and the site origin, and reuses the review handler", async t => {

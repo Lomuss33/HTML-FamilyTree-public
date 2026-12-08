@@ -16,7 +16,7 @@ import http from "node:http";
 import path from "node:path";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHandler as createSubmitHandler } from "../api/src/submit-suggestion.mjs";
 import { createAdminSuggestionsHandler } from "../api/src/admin-suggestions.mjs";
 import { createFileStore } from "./file-store.mjs";
@@ -31,9 +31,9 @@ const ADMIN_CLIENT_ID = "home-server";
 const ADMIN_ROUTE = /^\/admin\/suggestions(?:\/([^/]+))?$/;
 
 export async function createFamilyServer({
-  siteDir, dataDir, appDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."),
+  siteDir, dataDir, appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
   accessCode, adminKey, publicOrigin, retentionDays = 90,
-  rateLimit = { max: 30, windowMs: 60 * 60 * 1000 }, maxStored = 2000,
+  rateLimit = {}, maxStored = 2000,
   logger = quietLogger(), now = () => Date.now()
 }) {
   if (typeof adminKey !== "string" || adminKey.length < 32) throw new Error("ADMIN_KEY must be at least 32 characters.");
@@ -52,7 +52,13 @@ export async function createFamilyServer({
     expectedClientId: ADMIN_CLIENT_ID, revision, store, logger, now: () => new Date(now())
   });
   const adminDigest = digest(adminKey);
-  let window = { start: now(), count: 0 };
+  // Global limits, so no visitor IP address is ever needed or stored:
+  //   max          accepted suggestions per window (stops inbox flooding)
+  //   maxAttempts  all submission attempts per window (stops guessing the access
+  //                code). Only rejected attempts count toward it beyond "max", so
+  //                a stranger sending junk cannot use up the relatives' quota.
+  const limits = { max: 30, maxAttempts: 200, windowMs: 60 * 60 * 1000, ...rateLimit };
+  let window = { start: now(), accepted: 0, attempts: 0 };
 
   async function handlePublic(request, response) {
     const pathname = safePath(request.url);
@@ -61,14 +67,17 @@ export async function createFamilyServer({
       if (request.method === "OPTIONS") return send(response, 204, "", { Allow: "POST, OPTIONS" });
       if (request.method !== "POST") return sendJson(response, 405, { error: "Method not allowed" });
       if (request.headers.origin && request.headers.origin !== publicOrigin) return sendJson(response, 403, { error: "Forbidden" });
-      // A global limit, so no visitor IP address is ever needed or stored.
-      if (now() - window.start >= rateLimit.windowMs) window = { start: now(), count: 0 };
-      if (window.count >= rateLimit.max) return sendJson(response, 429, { error: "Too many suggestions right now. Try again later." });
+      if (now() - window.start >= limits.windowMs) window = { start: now(), accepted: 0, attempts: 0 };
+      if (window.accepted >= limits.max || window.attempts >= limits.maxAttempts) {
+        return sendJson(response, 429, { error: "Too many suggestions right now. Try again later." }, { "Retry-After": String(Math.ceil((window.start + limits.windowMs - now()) / 1000)) });
+      }
       if (await store.count() >= maxStored) return sendJson(response, 503, { error: "The suggestion inbox is full. Try again later." });
+      window.attempts += 1;
       const body = await readBody(request);
       if (body === null) return sendJson(response, 413, { error: "Payload too large" });
-      window.count += 1;
-      return sendLambda(response, await submit({ body, isBase64Encoded: false, requestContext: { requestId: "home" } }));
+      const result = await submit({ body, isBase64Encoded: false, requestContext: { requestId: "home" } });
+      if (result.statusCode >= 200 && result.statusCode < 300) window.accepted += 1;
+      return sendLambda(response, result);
     }
     if (pathname.startsWith("/api/") || pathname.startsWith("/admin/")) return sendJson(response, 404, { error: "Not found" });
     if (!["GET", "HEAD"].includes(request.method)) return sendJson(response, 405, { error: "Method not allowed" });
@@ -202,7 +211,7 @@ function quietLogger() {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const env = process.env;
   try {
-    const appDir = env.APP_DIR ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+    const appDir = env.APP_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
     const { publicServer, reviewServer, store } = await createFamilyServer({
       appDir, siteDir: env.SITE_DIR ?? path.join(appDir, "site"), dataDir: env.DATA_DIR ?? "/var/lib/familie",
       accessCode: env.SUBMISSION_ACCESS_CODE, adminKey: env.ADMIN_KEY, publicOrigin: env.PUBLIC_ORIGIN,

@@ -3,6 +3,9 @@
 //
 //   npm run export:public -- [--out ../HTML-FamilyTree-public] [--repo owner/name]
 //
+// --repo defaults to the GitHub "origin" remote of the --out folder, if any, so
+// re-exports keep the public repository's own links and badges.
+//
 // Only Git-tracked files are copied, minus the private instance's data, release
 // receipt, production endpoints and personal working notes. The data files are
 // regenerated from the fictional template (encrypted with the published demo
@@ -16,7 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { FamilyWorkflowError, REPOSITORY_ROOT, fileExists, parseArgs, safeErrorMessage } from "./lib/project-paths.mjs";
-import { encryptFamily, jsonText } from "./lib/family-crypto.mjs";
+import { DEFAULT_ITERATIONS, decryptFamily, encryptFamily, jsonText } from "./lib/family-crypto.mjs";
 import { DEMO_PASSWORD, EDITION_FILE, PUBLIC_TEMPLATE } from "./lib/edition.mjs";
 import { buildPublicAnchorArtifacts } from "./generate-public-anchors.mjs";
 import { validateFamilyData } from "./validate-family-data.mjs";
@@ -47,6 +50,10 @@ export async function exportPublicRepo({ root = REPOSITORY_ROOT, out, repo, file
   if (!relative || !relative.startsWith("..") || path.relative(out, root).split(path.sep)[0] !== "..") {
     throw new FamilyWorkflowError("UNSAFE_PATH", "The staging folder must be outside this repository and must not contain it.");
   }
+  repo ??= await originRepo(out);
+  // Keep the existing demo file when it still holds the same template, so a
+  // re-export does not churn a new random salt into every commit.
+  const previousDemo = await readFile(path.join(out, "data/family.enc.json"), "utf8").then(JSON.parse, () => null);
   await prepareStaging(out);
 
   files ??= await trackedFiles(root);
@@ -66,7 +73,7 @@ export async function exportPublicRepo({ root = REPOSITORY_ROOT, out, repo, file
   validateFamilyData(template);
   const artifacts = buildPublicAnchorArtifacts(template);
   const generated = {
-    "data/family.enc.json": await encryptFamily(template, DEMO_PASSWORD),
+    "data/family.enc.json": await reuseDemo(previousDemo, template) ?? await encryptFamily(template, DEMO_PASSWORD),
     "data/family.anchors.public.json": artifacts.catalog,
     "api/generated/public-anchor-allowlist.json": artifacts.allowlist,
     "api/generated/canonical-revision.json": artifacts.revision,
@@ -81,6 +88,18 @@ export async function exportPublicRepo({ root = REPOSITORY_ROOT, out, repo, file
   const leaks = await scanForLeaks(root, out, staged);
   const hygiene = await checkHygiene({ root: out, files: staged, env: {} });
   return { out, files: staged.length, leaks, problems: hygiene.problems, edition: hygiene.edition };
+}
+
+async function originRepo(out) {
+  const url = await run("git", ["-C", out, "remote", "get-url", "origin"]).then(result => result.stdout.trim(), () => "");
+  const match = /github\.com[/:]([A-Za-z0-9-]+\/[A-Za-z0-9._-]+?)(?:\.git)?$/.exec(url);
+  return match ? match[1] : undefined;
+}
+
+async function reuseDemo(previous, template) {
+  if (previous?.iterations !== DEFAULT_ITERATIONS) return null;
+  try { return jsonText(await decryptFamily(previous, DEMO_PASSWORD)) === jsonText(template) ? previous : null; }
+  catch { return null; }
 }
 
 async function prepareStaging(out) {
@@ -161,7 +180,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       process.exitCode = 1;
     } else {
       console.log(JSON.stringify({ ok: true, out: result.out, files: result.files, edition: result.edition }, null, 2));
-      console.log("Inspect the folder, then: cd \"" + result.out + "\" && git init && git add -A && git commit -m \"Initial public release\"");
+      const existing = await fileExists(path.join(result.out, ".git"));
+      console.log("Inspect the folder, then: cd \"" + result.out + "\" && " + (existing ? "git add -A && git commit" : "git init && git add -A && git commit -m \"Initial public release\""));
     }
   } catch (error) {
     console.error(error.code ?? "EXPORT_FAILED", safeErrorMessage(error, error?.message));

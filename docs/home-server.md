@@ -23,16 +23,22 @@ What lives where:
 
 ### 1. Create the container. Where: the Proxmox host shell (`pve-1` › Shell)
 
-Copy `deploy/proxmox/create-familie-lxc.sh` and `deploy/proxmox/familie-setup.sh`
-to the host (for example paste them with `nano`), then:
+Download both scripts from the public repository, read them, then run:
 
 ```bash
+mkdir -p /root/familie && cd /root/familie
+curl -fsSLO https://raw.githubusercontent.com/Lomuss33/HTML-FamilyTree-public/main/deploy/proxmox/create-familie-lxc.sh
+curl -fsSLO https://raw.githubusercontent.com/Lomuss33/HTML-FamilyTree-public/main/deploy/proxmox/familie-setup.sh
+less create-familie-lxc.sh familie-setup.sh
 bash create-familie-lxc.sh
 ```
 
+If your container disk storage is not `local-lvm` (see `pvesm status`), run
+`STORAGE=<name> bash create-familie-lxc.sh` instead.
+
 Why: it creates an unprivileged Debian container (1 CPU, 512 MB RAM, 4 GB
 disk) that starts on boot, blocks incoming LAN traffic, and installs Node.js
-22, Tailscale, the service, automatic security updates and 7-day log
+24 LTS, Tailscale, the service, automatic security updates and 7-day log
 retention. It prints the container number (CTID) at the end.
 
 ### 2. Join your tailnet. Where: the Proxmox host shell
@@ -59,12 +65,17 @@ link) and your **administrator key** (keep it in your password manager).
 ### 4. Point the site at it. Where: your PC, in this repository
 
 `publish` prints three values. They must match `config/production.json`
-(`suggestionsApiUrl`, `adminApiUrl`, `adminAuth: {"mode": "key"}`). Then:
+(`suggestionsApiUrl`, `adminApiUrl`, `adminAuth: {"mode": "key"}`). If they
+already match, just run `npm run deploy:home`. If not, update the config, then:
 
 ```bash
 FAMILY_TREE_PASSWORD='…' npm run release:prepare
 npm run deploy:home
 ```
+
+`deploy:home` connects as `root@familie` with Tailscale SSH. If it is refused,
+allow it in the Tailscale admin console › Access controls (an `ssh` rule for
+your user to `autogroup:self` with `root` in `users`; the default policy has it).
 
 ### 5. Proxmox backups
 
@@ -100,9 +111,17 @@ DATA_DIR=/var/lib/familie node server/suggestions-cli.mjs erase --all --yes     
 ## Privacy facts
 
 - Suggestions are deleted automatically 90 days after they arrive (checked hourly).
-- The server writes no access logs and never stores visitor IP addresses; the
-  rate limit is global for that reason. System logs are kept 7 days.
+- The server writes no access logs and never stores visitor IP addresses, so
+  the limits are global: at most 30 accepted suggestions and 200 attempts per
+  hour. Wrong access codes do not use up the relatives' quota. System logs are
+  kept 7 days.
 - The family tree itself stays encrypted end to end: the server only ever
   holds the encrypted file. Its strength is the family password, so use a
   long passphrase before real data goes in.
 - When the container is off, the site is offline. Nothing else is affected.
+
+## Updates
+
+Debian security updates install automatically. Node.js comes from nodejs.org,
+so update it a few times a year with `pct exec <CTID> -- familie-setup.sh install`
+(keeps your secrets and the deployed site).

@@ -3,9 +3,10 @@
 # to /usr/local/sbin and runs "install"; you run the other steps from the
 # Proxmox host with: pct exec <CTID> -- familie-setup.sh <step>
 #
-#   install       Node.js 22 (official build, checksum verified), Tailscale,
+#   install       Node.js 24 LTS (official build, checksum verified), Tailscale,
 #                 a locked-down service user, the systemd service, automatic
 #                 security updates, 7-day log retention, generated secrets.
+#                 Safe to run again: it updates Node.js and keeps your secrets.
 #   publish       After "tailscale up": public address via Funnel (port 443),
 #                 review API via Serve on port 8443, reachable in your tailnet only.
 #   show-secrets  Prints the guest access code and the administrator key.
@@ -24,11 +25,11 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 EOF
 
-  echo "==> Node.js 22 LTS from nodejs.org (checksum verified)"
-  local base=https://nodejs.org/dist/latest-v22.x work file
+  echo "==> Node.js 24 LTS from nodejs.org (checksum verified)"
+  local base=https://nodejs.org/dist/latest-v24.x work file
   work="$(mktemp -d)"
   curl -fsSL "$base/SHASUMS256.txt" -o "$work/SHASUMS256.txt"
-  file="$(awk '/node-v22\.[0-9.]+-linux-x64\.tar\.xz$/ {print $2}' "$work/SHASUMS256.txt")"
+  file="$(awk '/node-v24\.[0-9.]+-linux-x64\.tar\.xz$/ {print $2}' "$work/SHASUMS256.txt")"
   curl -fsSL "$base/$file" -o "$work/$file"
   (cd "$work" && grep " $file\$" SHASUMS256.txt | sha256sum -c --quiet -)
   rm -rf /opt/node && mkdir -p /opt/node
@@ -49,7 +50,7 @@ EOF
     umask 077
     cat > "$ENV_FILE" <<EOF
 # Secrets for the family tree home server. Keep this file private.
-SUBMISSION_ACCESS_CODE=familie-$(openssl rand -hex 3)
+SUBMISSION_ACCESS_CODE=familie-$(openssl rand -hex 5)
 ADMIN_KEY=$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n')
 SUGGESTION_RETENTION_DAYS=90
 PUBLIC_ORIGIN=
@@ -89,6 +90,7 @@ EOF
   mkdir -p /etc/systemd/journald.conf.d
   printf '[Journal]\nMaxRetentionSec=7day\n' > /etc/systemd/journald.conf.d/familie.conf
   systemctl restart systemd-journald
+  if [ -f /opt/familie/app/server/family-server.mjs ]; then systemctl restart familie; fi
   echo "Install finished."
 }
 
@@ -102,7 +104,8 @@ publish() {
   tailscale funnel --bg 8080
   echo "==> Review API, tailnet only (Tailscale Serve): $origin:8443/admin/suggestions"
   tailscale serve --bg --https=8443 http://127.0.0.1:8081
-  [ -f /opt/familie/app/server/family-server.mjs ] && systemctl restart familie || echo "Now deploy the site from your PC: npm run deploy:home"
+  if [ -f /opt/familie/app/server/family-server.mjs ]; then systemctl restart familie
+  else echo "Now deploy the site from your PC: npm run deploy:home"; fi
   cat <<EOF
 
 Put these into config/production.json on your PC (then run release:prepare):
