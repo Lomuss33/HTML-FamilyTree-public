@@ -482,7 +482,11 @@
         <div class="admin-auth-card">
           <span class="admin-lock-mark" aria-hidden="true">◆</span>
           <h3>Administrator sign-in required</h3>
-          <p>This is separate from both the family password and the guest submission code.</p>
+          <p id="admin-auth-hint">This is separate from both the family password and the guest submission code.</p>
+          <label class="field" id="admin-key-field" hidden>
+            <span>Administrator key</span>
+            <input id="admin-key-input" type="password" autocomplete="off" spellcheck="false">
+          </label>
           <button class="primary-button" id="admin-sign-in" type="button">Sign in with Cognito</button>
           <p class="status-message" id="admin-auth-status" role="status" aria-live="polite"></p>
         </div>

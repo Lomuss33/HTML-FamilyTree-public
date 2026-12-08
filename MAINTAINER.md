@@ -199,6 +199,17 @@ use it to rotate an established family's password. It keeps the old artifact set
 in ignored transaction storage. For an entirely empty data-only restore target,
 use the restore initialization described above.
 
+## Home server
+
+The site runs for free on the `familie` Proxmox container, published with
+Tailscale. Setup, releases, reviewing and privacy facts are in
+[docs/home-server.md](docs/home-server.md). In short, after saving changes:
+
+```bash
+FAMILY_TREE_PASSWORD='…' npm run release:prepare
+npm run deploy:home
+```
+
 ## Public engine repository
 
 This repository is a private instance. The open-source engine lives in a

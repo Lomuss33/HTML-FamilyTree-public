@@ -1,4 +1,5 @@
 import { createAdminAuthClient } from "./auth-client.js";
+import { createKeyAuthClient } from "./key-auth-client.js";
 import { AdminApiError, createAdminApiClient } from "./api-client.js";
 import { createFamilyAdditionsPatch, serializeFamilyAdditionsPatch } from "./patch-model.js";
 import { createReviewCardHtml, suggestionToReviewNodes } from "./review-graph-adapter.js";
@@ -45,7 +46,12 @@ class AdminReviewWorkspace {
     this.getFamilyChart = getFamilyChart;
     this.fetchImpl = fetchImpl;
     this.downloadFile = downloadFile;
-    this.auth = authClient ?? createAdminAuthClient({ config: config?.adminAuth, fetchImpl });
+    this.elements = collectElements(root);
+    // "key" mode: the home server's review API, reachable only in the tailnet.
+    this.keyMode = !authClient && config?.adminAuth?.mode === "key";
+    this.auth = authClient ?? (this.keyMode
+      ? createKeyAuthClient({ readKey: () => this.elements.keyInput?.value ?? "" })
+      : createAdminAuthClient({ config: config?.adminAuth, fetchImpl }));
     this.api = apiClient ?? createAdminApiClient({
       apiUrl: config?.adminApiUrl,
       getAccessToken: () => this.auth.getAccessToken(),
@@ -58,7 +64,11 @@ class AdminReviewWorkspace {
     this.graphMode = "original";
     this.currentRevision = null;
     this.currentPatch = null;
-    this.elements = collectElements(root);
+    if (this.keyMode) {
+      this.elements.keyField?.removeAttribute("hidden");
+      this.elements.signIn.textContent = "Sign in";
+      if (this.elements.authHint) this.elements.authHint.textContent = "Enter the administrator key from your home server setup. The review service answers only inside your Tailscale network.";
+    }
     this.#bind();
   }
 
@@ -193,8 +203,9 @@ class AdminReviewWorkspace {
   #bind() {
     this.openButton?.addEventListener("click", () => void this.open());
     this.elements.close.addEventListener("click", () => this.root.close());
-    this.elements.signIn.addEventListener("click", () => void this.auth.beginLogin());
-    this.elements.signOut.addEventListener("click", () => this.auth.beginLogout());
+    this.elements.signIn.addEventListener("click", () => void this.#signIn());
+    this.elements.keyInput?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); void this.#signIn(); } });
+    this.elements.signOut.addEventListener("click", () => { this.auth.beginLogout(); if (this.keyMode) this.#renderAuthState(); });
     this.elements.refresh.addEventListener("click", () => void this.loadSuggestions({ replace: true }));
     this.elements.statusFilter.addEventListener("change", () => void this.loadSuggestions({ replace: true }));
     this.elements.typeFilter.addEventListener("change", () => void this.loadSuggestions({ replace: true }));
@@ -207,6 +218,20 @@ class AdminReviewWorkspace {
     this.elements.reject.addEventListener("click", () => void this.#review("rejected"));
     this.elements.accept.addEventListener("click", () => void this.#review("accepted"));
     this.elements.downloadPatch.addEventListener("click", () => void this.downloadPatch());
+  }
+
+  async #signIn() {
+    try {
+      await this.auth.beginLogin();
+      if (!this.keyMode) return;
+      if (this.elements.keyInput) this.elements.keyInput.value = "";
+      this.#setAuthStatus("");
+      this.#renderAuthState();
+      await this.loadSuggestions({ replace: true });
+      void this.refreshPendingCount();
+    } catch (error) {
+      this.#setAuthStatus(error?.message || "Sign-in failed.", true);
+    }
   }
 
   #renderAuthState() {
@@ -486,6 +511,9 @@ function collectElements(root) {
     close: get("admin-dialog-close"),
     authView: get("admin-auth-view"),
     signIn: get("admin-sign-in"),
+    keyField: root.querySelector("#admin-key-field"),
+    keyInput: root.querySelector("#admin-key-input"),
+    authHint: root.querySelector("#admin-auth-hint"),
     authStatus: get("admin-auth-status"),
     workspace: get("admin-workspace"),
     statusFilter: get("admin-status-filter"),

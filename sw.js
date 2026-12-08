@@ -3,7 +3,7 @@
 // Only same-origin GET requests for the site's own files are handled. API
 // calls (saving, suggestions, review) always go straight to the network.
 // The family data stays encrypted in the cache, exactly as it is on the server.
-const CACHE = "family-tree-v28";
+const CACHE = "family-tree-v29";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "assets/app.css", "assets/boot.js", "assets/app.js", "assets/site-config.js", "assets/favicon.svg",
   "assets/vendor/d3.min.js", "assets/vendor/family-chart.js", "assets/vendor/family-chart.css",

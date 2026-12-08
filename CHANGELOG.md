@@ -19,6 +19,10 @@ Privacy, security and open-source readiness.
 - `npm run check:hygiene` and a CI leak-check job: tracked secrets, archives, backups or private files fail the build.
 - `npm run export:public` stages a clean public template edition of the engine (fictional demo data, demo password
   `family-tree-demo`, no history) for a separate public repository.
+- **Home server hosting**, free on your own hardware: `server/family-server.mjs` serves the released site and stores
+  guest suggestions as private files (90-day auto-delete, no access logs, no IP addresses), published with Tailscale
+  Funnel; reviewing works over your tailnet with an administrator key. Proxmox container scripts in `deploy/proxmox/`,
+  one-command `npm run deploy:home`, and `docs/home-server.md`.
 - License: GNU AGPL v3 or later, with full third-party notices that also ship with the site.
 
 ### Changed

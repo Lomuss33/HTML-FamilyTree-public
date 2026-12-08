@@ -14,7 +14,7 @@ async function collect(directory) {
   return files;
 }
 let count = 0;
-for (const directory of ["assets", "scripts", "test", "api/src", "api/test", "api/tools"]) {
+for (const directory of ["assets", "scripts", "test", "api/src", "api/test", "api/tools", "server"]) {
   for (const file of await collect(path.join(REPOSITORY_ROOT, directory))) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     if (result.status !== 0) { console.error(result.stderr || "Syntax check failed."); process.exit(1); }

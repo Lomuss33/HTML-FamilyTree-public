@@ -23,6 +23,8 @@
     "check:syntax": "node scripts/check-syntax.mjs",
     "check:hygiene": "node scripts/check-repo-hygiene.mjs",
     "export:public": "node scripts/export-public-repo.mjs",
+    "deploy:home": "node scripts/deploy-home.mjs",
+    "home-server": "node server/family-server.mjs",
     "test": "node scripts/run-tests.mjs",
     "build": "node scripts/build-site.mjs",
     "build:production": "node scripts/build-site.mjs --environment production",

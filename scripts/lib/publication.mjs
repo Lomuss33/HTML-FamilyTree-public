@@ -16,7 +16,7 @@ export const PUBLIC_FILES = Object.freeze([
   "assets/suggestions/graph-adapter.js", "assets/suggestions/public-anchor-catalog.js",
   "assets/suggestions/submission-api.js", "assets/admin/review-workspace.js",
   "assets/admin/review-graph-adapter.js", "assets/admin/patch-model.js",
-  "assets/admin/auth-client.js", "assets/admin/api-client.js",
+  "assets/admin/auth-client.js", "assets/admin/key-auth-client.js", "assets/admin/api-client.js",
   "assets/editor/local-api.js", "assets/editor/card-draft.js", "assets/viewer/editor-state.js", "assets/viewer/card-format.js",
   "assets/viewer/i18n.js", "assets/viewer/family-model.js", "assets/viewer/shell.js", "assets/viewer/device-memory.js", "assets/viewer/print.js", "assets/viewer/tree-view.js",
   "manifest.webmanifest", "sw.js", "assets/icons/icon-192.png", "assets/icons/icon-512.png",
@@ -49,7 +49,11 @@ export function validateRuntimeConfig(value, { environment = "local" } = {}) {
   }
   result.suggestionsApiUrl = endpoint(result.suggestionsApiUrl, "suggestion endpoint");
   result.adminApiUrl = endpoint(result.adminApiUrl, "review endpoint");
-  if (result.adminAuth !== null) {
+  if (result.adminAuth !== null && result.adminAuth?.mode === "key") {
+    // Home server: an administrator key typed in the review panel; no sign-in service.
+    if (Object.keys(result.adminAuth).join() !== "mode") throw new FamilyWorkflowError("INVALID_CONFIG", "Invalid administrator sign-in configuration.");
+    result.adminAuth = { mode: "key" };
+  } else if (result.adminAuth !== null) {
     const auth = result.adminAuth;
     if (!auth || typeof auth !== "object" || Array.isArray(auth)
       || Object.keys(auth).sort().join() !== "clientId,domain,logoutUri,redirectUri"

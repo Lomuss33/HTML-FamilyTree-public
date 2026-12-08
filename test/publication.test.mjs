@@ -47,6 +47,10 @@ test("build rejects a linked source directory even when its target is inside the
 });
 
 test("leak scanning accepts generic identifiers but rejects a complete private-name value", async t => {
+  // A maintainer's own FAMILY_TREE_PASSWORD must not leak into the fixture's decryption check.
+  const saved = process.env.FAMILY_TREE_PASSWORD;
+  delete process.env.FAMILY_TREE_PASSWORD;
+  t.after(() => { if (saved !== undefined) process.env.FAMILY_TREE_PASSWORD = saved; });
   const { paths } = await createProject(t, { site: true });
   await assert.doesNotReject(validateProject({ root: paths.root }));
   const file = path.join(paths.root, "assets/app.js");

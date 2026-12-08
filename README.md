@@ -62,8 +62,8 @@ The site installs as an app and works offline: a service worker caches the app s
 - **Change history** with restore, protected by the family password.
 - **Safe operations**: encrypted backups, restore rehearsals, password rotation and automatic recovery from
   interrupted saves.
-- **Optional guest suggestions** (text and visual) with an administrator review, backed by a small AWS API. These are
-  off by default.
+- **Optional guest suggestions** (text and visual) with an administrator review. Run them for free on your own
+  hardware with the [home server](docs/home-server.md) (Proxmox + Tailscale), or on the optional AWS API. Off by default.
 - **Your own devices**: an opt-in HTTPS listener on your Tailscale tailnet (`--tailnet`) or your home network (`--lan`).
 
 ### Privacy by design
@@ -79,7 +79,7 @@ The site installs as an app and works offline: a service worker caches the app s
   itself and, when enabled, the configured suggestion API and sign-in origins. Photos are links you choose; their host
   sees the visitor's address, so host them somewhere you trust.
 - Guest suggestions (optional) show a privacy notice in all three languages and need an explicit consent tick. They
-  are stored in the EU (AWS Stockholm) and deleted automatically after 90 days.
+  are stored only by the site's maintainer and deleted automatically after 90 days.
 - CI fails if secrets, archives, backups or private family files are ever tracked (`npm run check:hygiene`).
 
 Details: [privacy model](docs/privacy-model.md) and [security policy](SECURITY.md).
@@ -144,7 +144,8 @@ flowchart LR
 | `assets/viewer/` | The viewer shell, family model and kinship, tree-view planner, i18n, printing |
 | `assets/vendor/` | Patched [family-chart](https://github.com/donatso/family-chart) 0.9 and d3 7.9 |
 | `scripts/` | Local server, save transactions, encryption, build, release and maintenance commands |
-| `api/` | Optional AWS suggestions API (SAM template in `template.yaml`) |
+| `server/`, `deploy/` | Home server for the site and suggestions, and its Proxmox container scripts |
+| `api/` | Suggestion handlers (shared by the home server) and the optional AWS stack (`template.yaml`) |
 | `data/` | The encrypted tree, the public catalog and fictional starter data |
 | `private/` | The plaintext source, backups, transactions and TLS keys. **Ignored, never served.** |
 | `test/` | Node tests, fixtures (fictional only) and the Playwright suite |
