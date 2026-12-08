@@ -1,0 +1,79 @@
+[
+  {
+    "id": "root-person",
+    "living": true,
+    "data": {
+      "first name": "First",
+      "last name": "Last",
+      "birthday": "2000",
+      "avatar": "",
+      "gender": "M"
+    },
+    "rels": {
+      "parents": [
+        "parent-one",
+        "parent-two"
+      ],
+      "children": [],
+      "spouses": []
+    },
+    "privacy": {
+      "publicAnchor": false,
+      "publicLabel": "",
+      "publicLifespan": "",
+      "publicBranchLabel": ""
+    }
+  },
+  {
+    "id": "parent-one",
+    "living": true,
+    "data": {
+      "first name": "Parent",
+      "last name": "One",
+      "birthday": "1970",
+      "avatar": "",
+      "gender": "M"
+    },
+    "rels": {
+      "parents": [],
+      "children": [
+        "root-person"
+      ],
+      "spouses": [
+        "parent-two"
+      ]
+    },
+    "privacy": {
+      "publicAnchor": false,
+      "publicLabel": "",
+      "publicLifespan": "",
+      "publicBranchLabel": ""
+    }
+  },
+  {
+    "id": "parent-two",
+    "living": true,
+    "data": {
+      "first name": "Parent",
+      "last name": "Two",
+      "birthday": "1972",
+      "avatar": "",
+      "gender": "F"
+    },
+    "rels": {
+      "parents": [],
+      "children": [
+        "root-person"
+      ],
+      "spouses": [
+        "parent-one"
+      ]
+    },
+    "privacy": {
+      "publicAnchor": false,
+      "publicLabel": "",
+      "publicLifespan": "",
+      "publicBranchLabel": ""
+    }
+  }
+]

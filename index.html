@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Stablo">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Obiteljsko stablo</title>
+  <meta name="description" content="A private family tree unlocked with a shared password.">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./assets/vendor/family-chart.css">
+  <link rel="stylesheet" href="./assets/app.css">
+  <script src="./assets/boot.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero" id="lock-screen" aria-labelledby="lock-title">
+      <div class="lock-langs segmented" id="lock-langs" role="group" aria-label="Jezik / Language / Sprache">
+        <button class="seg" type="button" data-lang="hr">HR</button>
+        <button class="seg" type="button" data-lang="en">EN</button>
+        <button class="seg" type="button" data-lang="de">DE</button>
+      </div>
+      <div class="hero-copy">
+        <div class="lock-logo" data-logo></div>
+        <p class="eyebrow" data-i18n="lockEyebrow">Private Family Archive</p>
+        <h1 id="lock-title" data-i18n="lockTitle">A lightweight family tree, unlocked locally.</h1>
+        <p class="lede" data-i18n="lockLede">
+          This site runs entirely on GitHub Pages. The tree data stays encrypted until
+          you enter the shared password in your browser.
+        </p>
+      </div>
+
+      <form class="unlock-card" id="unlock-form">
+        <label class="field">
+          <span data-i18n="password">Family password</span>
+          <input type="text" name="username" autocomplete="username" value="family" hidden>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter family password"
+            data-i18n-ph="passwordPlaceholder"
+            required
+          >
+        </label>
+        <label class="check">
+          <input id="remember-device" type="checkbox" checked>
+          <span><strong data-i18n="rememberDevice">Remember this device</strong><small data-i18n="rememberHint"></small></span>
+        </label>
+        <button class="primary-button" type="submit" id="unlock-button" data-i18n="unlock">Enter Family Tree</button>
+        <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+        <div class="unlock-divider" aria-hidden="true"><span>or</span></div>
+        <button class="secondary-button guest-suggestion-button is-hidden" id="guest-suggest-button" type="button" data-i18n="suggestGuest">Suggest a correction</button>
+      </form>
+    </section>
+
+    <div class="viewer-app is-hidden" id="viewer-app">
+      <nav class="viewer-nav" id="viewer-nav" aria-label="Navigation">
+        <div class="nav-brand only-desktop" data-logo></div>
+        <button type="button" data-nav="home"><span data-icon="home"></span><span data-i18n="navHome">Home</span></button>
+        <button type="button" data-nav="tree"><span data-icon="tree"></span><span data-i18n="navTree">Tree</span></button>
+        <button type="button" data-nav="search"><span data-icon="search"></span><span data-i18n="navSearch">Search</span></button>
+        <button type="button" data-nav="people"><span data-icon="people"></span><span data-i18n="navPeople">People</span></button>
+        <button type="button" data-nav="me"><span data-icon="me"></span><span data-i18n="navMe">Me</span></button>
+        <button type="button" class="nav-lock only-desktop" id="nav-lock" data-i18n-label="lock"><span data-icon="lock"></span><span data-i18n="lock">Lock</span></button>
+      </nav>
+
+      <div class="viewer-views">
+        <section class="view view-page" data-view="home" id="view-home"></section>
+
+        <section class="view view-tree" data-view="tree">
+          <section class="tree-shell is-hidden" id="tree-shell" aria-live="polite">
+            <header class="tree-toolbar">
+              <div class="tb-focus" id="tb-focus">
+                <button type="button" class="tb-back" id="tb-back" data-i18n-label="tbBack" hidden><span data-icon="back"></span></button>
+                <button type="button" class="tb-chip" id="tb-chip" aria-haspopup="dialog" aria-expanded="false"><span data-icon="search"></span><span class="tb-chip-ph" data-i18n="tbFindShort">Find in tree</span><kbd class="tb-kbd">/</kbd></button>
+              </div>
+              <div class="tv" id="tv">
+                <div class="tv-presets" id="tv-presets" role="group" data-i18n-label="tvPresets"></div>
+                <div class="tv-inline" id="tv-inline">
+                  <div class="segmented tvi-side" role="group" data-i18n-label="tvSide">
+                    <button class="seg" type="button" data-side="both" data-i18n="tvBoth">Both</button>
+                    <button class="seg" type="button" data-side="father"></button>
+                    <button class="seg" type="button" data-side="mother"></button>
+                  </div>
+                  <div class="stepper tvi-step" data-step="up"><button type="button" data-d="-1" data-i18n-label="tvLess"><span data-icon="minus"></span></button><output></output><button type="button" data-d="1" data-i18n-label="tvMore"><span data-icon="plus"></span></button></div>
+                  <div class="stepper tvi-step" data-step="down"><button type="button" data-d="-1" data-i18n-label="tvLess"><span data-icon="minus"></span></button><output></output><button type="button" data-d="1" data-i18n-label="tvMore"><span data-icon="plus"></span></button></div>
+                  <button type="button" class="tvi-branches" data-branches-toggle aria-pressed="false"><span data-icon="branches"></span><span data-i18n="tvP_cousins">Cousins</span></button>
+                </div>
+                <button type="button" class="tv-custom" id="tv-custom" aria-expanded="false" aria-controls="tv-panel" data-i18n-label="tvCustomize"><span data-icon="sliders"></span></button>
+                <button type="button" class="tv-menu" id="tv-menu" aria-expanded="false" aria-controls="tv-panel" aria-haspopup="dialog"><span class="tv-menu-ic"></span><span class="tv-menu-name"></span><span class="tv-chev" data-icon="chevron"></span></button>
+                <div class="tv-panel" id="tv-panel" role="dialog" data-i18n-label="tvCustomize" hidden>
+                  <ul class="tv-list" id="tv-list"></ul>
+                  <div class="tv-panel-head"><strong data-i18n="tvCustomize">Customize the view</strong><button type="button" class="tv-reset" id="tv-reset" data-i18n="tvReset">Reset</button><button type="button" class="tb-find-close" id="tv-close" data-i18n-label="close"><span data-icon="close"></span></button></div>
+                  <div class="tv-ctl tv-wide"><span class="tv-lbl" data-i18n="tvSide">Side</span>
+                    <div class="segmented tv-side" id="tv-side" role="group">
+                      <button class="seg" type="button" data-side="both" data-i18n="tvBoth">Both</button>
+                      <button class="seg" type="button" data-side="father"></button>
+                      <button class="seg" type="button" data-side="mother"></button>
+                    </div>
+                  </div>
+                  <div class="tv-ctl"><span class="tv-lbl" data-i18n="tvUp">Generations up</span>
+                    <div class="stepper" data-step="up"><button type="button" data-d="-1" data-i18n-label="tvLess"><span data-icon="minus"></span></button><output></output><button type="button" data-d="1" data-i18n-label="tvMore"><span data-icon="plus"></span></button></div>
+                  </div>
+                  <div class="tv-ctl"><span class="tv-lbl" data-i18n="tvDown">Generations down</span>
+                    <div class="stepper" data-step="down"><button type="button" data-d="-1" data-i18n-label="tvLess"><span data-icon="minus"></span></button><output></output><button type="button" data-d="1" data-i18n-label="tvMore"><span data-icon="plus"></span></button></div>
+                  </div>
+                  <div class="tv-ctl tv-wide"><span class="tv-lbl" data-i18n="tvBranches">Branches</span>
+                    <div class="segmented tv-branches" id="tv-branches" role="group">
+                      <button class="seg" type="button" data-branches="0" data-i18n="tvLine">Direct line</button>
+                      <button class="seg" type="button" data-branches="1" data-i18n="tvCousins">With cousins</button>
+                    </div>
+                  </div>
+                  <div class="tv-ctl tv-roles" id="role-view" hidden><span class="tv-lbl" data-i18n="tvRoles">Role names on the cards</span>
+                    <div class="segmented" role="group">
+                      <button class="seg" type="button" data-role-view="selected">Selected</button>
+                      <button class="seg" type="button" data-role-view="me" data-i18n="roleMe">me</button>
+                    </div>
+                  </div>
+                  <p class="tv-count" id="tv-count"></p>
+                </div>
+              </div>
+              <div class="toolbar-meta">
+                <p class="toolbar-message" id="tree-status"></p>
+                <button class="secondary-button icon-tool is-hidden" id="edit-button" type="button" data-i18n-label="edit"><span data-icon="pencil"></span><span class="tool-label" data-i18n="edit">Edit</span></button>
+                <button class="secondary-button is-hidden" id="discard-button" type="button" data-i18n="discard">Discard</button>
+                <button class="primary-button is-hidden" id="save-button" type="button">Save</button>
+                <button class="secondary-button is-hidden" id="export-draft-button" type="button" data-i18n="downloadDraft">Download draft</button>
+                <button class="secondary-button is-hidden" id="suggest-button" type="button" data-i18n="suggestUpdate">Suggest an update</button>
+                <button class="secondary-button is-hidden admin-review-button" id="admin-review-button" type="button">
+                  <span data-i18n="review">Review</span> <span class="admin-count-badge" id="admin-pending-count" hidden></span>
+                </button>
+                <button class="secondary-button icon-tool" id="clear-session" type="button" data-i18n-label="lock"><span data-icon="lock"></span><span class="tool-label" data-i18n="lock">Lock</span></button>
+              </div>
+            </header>
+
+            <div class="tb-find" id="tb-find" role="dialog" data-i18n-label="tbFind" hidden>
+              <div class="tb-find-box"><span data-icon="search"></span><input type="search" id="tb-find-input" autocomplete="off" enterkeyhint="go" data-i18n-ph="tbFindPlaceholder"><button type="button" class="tb-find-close" id="tb-find-close" data-i18n-label="close"><span data-icon="close"></span></button></div>
+              <p class="tb-find-head" id="tb-find-head"></p>
+              <ul class="tb-find-list" id="tb-find-list"></ul>
+            </div>
+            <div class="tree-stage">
+              <div class="gen-bands" id="gen-bands" aria-hidden="true"></div>
+              <div id="family-chart" class="f3 chart-root"></div>
+              <nav class="gen-rail" id="gen-rail" data-i18n-label="genRail"></nav>
+              <div class="tree-fabs" id="tree-fabs">
+                <button type="button" class="fab only-desktop" data-fab="in" data-i18n-label="zoomIn"><span data-icon="plus"></span></button>
+                <button type="button" class="fab only-desktop" data-fab="out" data-i18n-label="zoomOut"><span data-icon="minus"></span></button>
+                <button type="button" class="fab fab-help" data-fab="help" data-i18n-label="treeHelp"><span data-icon="help"></span></button>
+                <button type="button" class="fab" data-fab="fit" data-i18n-label="fabFit"><span data-icon="fit"></span></button>
+                <button type="button" class="fab" data-fab="me" data-i18n-label="fabMe"><span data-icon="target"></span></button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view view-page" data-view="search">
+          <div class="page">
+            <header class="page-head-slot" id="search-head"></header>
+            <label class="search-box"><span data-icon="search"></span>
+              <input id="viewer-search" type="search" autocomplete="off" data-i18n-ph="searchPlaceholder">
+              <button class="search-clear" type="button" id="search-clear" hidden data-i18n-label="searchClear" aria-label="Obriši"><span data-icon="close"></span></button>
+            </label>
+            <ul class="list" id="viewer-search-results"></ul>
+          </div>
+        </section>
+
+        <section class="view view-page" data-view="people">
+          <div class="page people-page" id="people-page">
+            <div class="pp-head" id="pp-head">
+              <div class="pp-title"><span class="pp-title-ic" data-icon="people"></span><h1 data-i18n="navPeople">People</h1><b class="pp-count" id="pp-count"></b></div>
+              <label class="pp-find"><span data-icon="search"></span>
+                <input id="pp-filter" type="search" autocomplete="off" enterkeyhint="search" data-i18n-ph="ppFilter">
+                <button class="pp-clear" type="button" id="pp-clear" hidden data-i18n-label="searchClear" aria-label="Obriši"><span data-icon="close"></span></button>
+              </label>
+              <button class="pp-help" type="button" data-help data-i18n-label="helpBtn" aria-label="Pomoć"><span data-icon="help"></span></button>
+              <nav class="pp-views" role="group" data-i18n-label="sortBy" aria-label="Složi po">
+                <button type="button" data-group="kin" style="--tone:var(--c-pink)"><span data-icon="heart"></span><span data-i18n="pv_kin">Kinship</span></button>
+                <button type="button" data-group="surname" style="--tone:var(--c-orange)"><span data-icon="az"></span><span data-i18n="pv_surname">Surnames</span></button>
+                <button type="button" data-group="generation" style="--tone:var(--c-green)"><span data-icon="layers"></span><span data-i18n="pv_gen">Generations</span></button>
+                <button type="button" data-group="birthday" style="--tone:var(--c-blue)"><span data-icon="cake"></span><span data-i18n="pv_bday">Birthdays</span></button>
+                <button type="button" data-group="place" style="--tone:var(--c-purple)"><span data-icon="pin"></span><span data-i18n="pv_place">Places</span></button>
+              </nav>
+            </div>
+            <nav class="pp-jump" id="pp-jump" data-i18n-label="jumpTo" aria-label="Skoči na"></nav>
+            <p class="tip pp-tip" id="pp-tip"></p>
+            <div class="pp-groups" id="pp-groups"></div>
+          </div>
+        </section>
+
+        <section class="view view-page" data-view="me" id="view-me"></section>
+      </div>
+
+      <aside class="profile-sheet" id="profile-sheet" data-state="closed">
+        <div class="sheet-grab"><span class="sheet-handle"></span></div>
+        <div class="sheet-body" id="profile-body"></div>
+      </aside>
+      <div class="viewer-toast" id="viewer-toast" role="status"></div>
+      <div class="print-view" id="print-view" hidden></div>
+      <div class="edit-bar" id="edit-bar" role="region" aria-live="polite" hidden>
+        <button type="button" class="eb-discard" data-edit-bar="discard" data-i18n="editDiscard">Discard</button>
+        <span data-edit-count></span>
+        <button type="button" class="eb-undo" data-edit-bar="undo" data-i18n="editUndo">Undo</button>
+        <button type="button" class="eb-save" data-edit-bar="save" data-i18n="editSave">Save</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="suggestion-dialog" id="suggestion-dialog" aria-labelledby="suggestion-title">
+    <div class="suggestion-experience">
+      <div class="suggestion-heading">
+        <div>
+          <p class="eyebrow">Family archive</p>
+          <h2 id="suggestion-title">Suggest a correction</h2>
+        </div>
+        <button class="dialog-close" type="button" id="suggestion-cancel" aria-label="Close suggestion workspace">×</button>
+      </div>
+      <p class="suggestion-lede">Suggestions are reviewed before anything is changed in the family tree.</p>
+
+      <div class="suggestion-mode-tabs" role="tablist" aria-label="Suggestion type">
+        <button class="suggestion-mode-tab is-active" id="suggestion-simple-tab" type="button" role="tab" aria-selected="true" aria-controls="suggestion-simple-panel">Simple form</button>
+        <button class="suggestion-mode-tab" id="suggestion-visual-tab" type="button" role="tab" aria-selected="false" aria-controls="suggestion-visual-panel" tabindex="-1">Visual tree</button>
+      </div>
+
+      <section id="suggestion-simple-panel" role="tabpanel" aria-labelledby="suggestion-simple-tab">
+        <form class="suggestion-form" id="suggestion-form" novalidate>
+          <label class="field">
+            <span>Your name</span>
+            <input id="suggestion-name" name="submitterName" type="text" maxlength="100" autocomplete="name" required>
+          </label>
+          <label class="field">
+            <span>Email <em>(optional)</em></span>
+            <input id="suggestion-email" name="email" type="email" maxlength="254" autocomplete="email">
+          </label>
+          <label class="field">
+            <span>Relationship <em>(optional)</em></span>
+            <input id="suggestion-relationship" name="relationship" type="text" maxlength="120" placeholder="For example, cousin or grandchild">
+          </label>
+          <label class="field">
+            <span>Suggestion</span>
+            <textarea id="suggestion-message" name="message" maxlength="2000" rows="5" required placeholder="What should be added, corrected, or checked?"></textarea>
+          </label>
+          <label class="field">
+            <span>Submission access code</span>
+            <input id="suggestion-code" name="accessCode" type="password" maxlength="200" autocomplete="off" required>
+          </label>
+          <div class="privacy-notice" data-privacy-notice>
+            <p class="privacy-notice-title" data-i18n="pnTitle">Privacy</p>
+            <p data-privacy-text>What you send here is used only to review updates to the family tree.</p>
+            <p data-privacy-contact></p>
+            <p class="privacy-sensitive" data-i18n="pnSensitive">Please do not include sensitive details about living relatives, such as health, religion or political views.</p>
+            <label class="privacy-consent">
+              <input id="suggestion-consent" name="privacyConsent" type="checkbox" required>
+              <span data-i18n="pnConsent">I agree that my name, my email (if given) and my suggestion are processed for this purpose.</span>
+            </label>
+          </div>
+          <p class="status-message" id="suggestion-status" role="status" aria-live="polite"></p>
+          <div class="suggestion-actions">
+            <button class="secondary-button" type="button" id="suggestion-close">Cancel</button>
+            <button class="primary-button" type="submit" id="suggestion-submit">Send suggestion</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="suggestion-visual-panel" role="tabpanel" aria-labelledby="suggestion-visual-tab" hidden>
+        <div class="visual-suggestion" id="visual-suggestion-root">
+          <section class="visual-anchor-chooser" id="visual-anchor-chooser" aria-labelledby="visual-anchor-heading">
+            <div class="visual-section-heading">
+              <p class="visual-step">Step 1 · Public anchor</p>
+              <h3 id="visual-anchor-heading">Choose where this branch belongs</h3>
+              <p>Only privacy-reviewed public anchor labels are shown. The protected family tree is not opened.</p>
+            </div>
+            <label class="field visual-anchor-search-field">
+              <span>Search approved anchors</span>
+              <input id="visual-anchor-search" type="search" autocomplete="off" placeholder="Search name, lifespan, or branch">
+            </label>
+            <p class="status-message" id="visual-anchor-status" role="status" aria-live="polite"></p>
+            <button class="secondary-button" id="visual-anchor-retry" type="button" hidden>Try again</button>
+            <div class="visual-anchor-list" id="visual-anchor-list" role="listbox" aria-label="Approved public anchors"></div>
+          </section>
+
+          <section class="visual-workspace" id="visual-workspace" hidden>
+            <div id="visual-editor-view">
+              <div class="visual-workspace-toolbar">
+                <div class="visual-current-anchor">
+                  <span class="visual-node-badge">Anchor</span>
+                  <strong id="visual-current-anchor-label"></strong>
+                  <span id="visual-current-anchor-meta"></span>
+                </div>
+                <button class="secondary-button" id="visual-change-anchor" type="button">Change anchor</button>
+              </div>
+
+              <div class="visual-graph-stage">
+                <div class="f3 visual-family-chart" id="visual-family-chart" aria-label="Visual family suggestion graph"></div>
+                <p class="visual-graph-hint">Select a card to add relatives or edit a proposed person. Drag to pan and scroll or pinch to zoom.</p>
+              </div>
+
+              <div class="visual-control-grid">
+                <section class="visual-control-card" aria-labelledby="visual-selected-heading">
+                  <p class="visual-panel-kicker" id="visual-selected-heading">Selected person</p>
+                  <div class="visual-selected-person">
+                    <span class="visual-node-badge" id="visual-selected-badge">Anchor</span>
+                    <strong id="visual-selected-label"></strong>
+                  </div>
+                  <div class="visual-relative-actions">
+                    <button class="secondary-button" type="button" data-visual-add="parent">+ Add parent</button>
+                    <button class="secondary-button" type="button" data-visual-add="child">+ Add child</button>
+                    <button class="secondary-button" type="button" data-visual-add="spouse">+ Add spouse</button>
+                  </div>
+                  <div class="visual-person-actions">
+                    <button class="secondary-button" id="visual-edit-person" type="button" hidden>Edit proposed person</button>
+                    <button class="danger-button" id="visual-remove-person" type="button" hidden>Remove from draft</button>
+                  </div>
+                </section>
+
+                <section class="visual-control-card visual-draft-summary" aria-labelledby="visual-summary-heading">
+                  <p class="visual-panel-kicker" id="visual-summary-heading">Draft summary</p>
+                  <strong id="visual-people-count">0 proposed people</strong>
+                  <span id="visual-relationship-count">0 relationships</span>
+                  <p class="status-message" id="visual-status" role="status" aria-live="polite"></p>
+                  <div class="visual-summary-actions">
+                    <button class="primary-button" id="visual-preview-button" type="button" disabled>Preview proposal</button>
+                    <button class="secondary-button" id="visual-reset-button" type="button">Start over</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <aside class="visual-person-editor" id="visual-person-editor" aria-labelledby="visual-person-editor-title" hidden>
+              <form id="visual-person-form">
+                <div class="visual-section-heading">
+                  <p class="visual-step">Draft person</p>
+                  <h3 id="visual-person-editor-title">Add person</h3>
+                  <p id="visual-person-editor-context"></p>
+                </div>
+                <div class="visual-person-fields">
+                  <label class="field">
+                    <span>First name</span>
+                    <input id="visual-person-first-name" type="text" maxlength="100" autocomplete="off" required>
+                  </label>
+                  <label class="field">
+                    <span>Last name <em>(optional)</em></span>
+                    <input id="visual-person-last-name" type="text" maxlength="100" autocomplete="off">
+                  </label>
+                  <label class="field">
+                    <span>Birthday or year <em>(optional)</em></span>
+                    <input id="visual-person-birthday" type="text" maxlength="40" autocomplete="off" placeholder="For example, 1970">
+                  </label>
+                  <label class="field">
+                    <span>Gender</span>
+                    <select id="visual-person-gender" required>
+                      <option value="M">Male</option>
+                      <option value="F">Female</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="status-message" id="visual-person-status" role="status" aria-live="polite"></p>
+                <div class="suggestion-actions">
+                  <button class="secondary-button" id="visual-person-cancel" type="button">Cancel</button>
+                  <button class="primary-button" type="submit">Save to draft</button>
+                </div>
+              </form>
+            </aside>
+
+            <section class="visual-preview" id="visual-preview" aria-labelledby="visual-preview-heading" hidden>
+              <div class="visual-preview-heading">
+                <div class="visual-section-heading">
+                  <p class="visual-step">Step 3 · Preview</p>
+                  <h3 id="visual-preview-heading">Review the proposed branch</h3>
+                  <p>Review the additions before entering your submission details.</p>
+                </div>
+              </div>
+              <div class="visual-preview-grid">
+                <section>
+                  <h4>Anchor</h4>
+                  <p id="visual-preview-anchor"></p>
+                </section>
+                <section>
+                  <h4>Proposed people</h4>
+                  <ul id="visual-preview-people"></ul>
+                </section>
+                <section>
+                  <h4>Relationships</h4>
+                  <ul id="visual-preview-relationships"></ul>
+                </section>
+              </div>
+              <details class="visual-payload-preview">
+                <summary>Structured graph preview</summary>
+                <pre id="visual-serialization"></pre>
+              </details>
+              <div class="suggestion-actions visual-step-actions">
+                <button class="secondary-button" id="visual-preview-back" type="button">Back to draft</button>
+                <button class="primary-button" id="visual-preview-continue" type="button">Continue to submit</button>
+              </div>
+            </section>
+
+            <section class="visual-submit" id="visual-submit" aria-labelledby="visual-submit-heading" hidden>
+              <div class="visual-section-heading">
+                <p class="visual-step">Step 4 · Submit</p>
+                <h3 id="visual-submit-heading">Tell us how to follow up</h3>
+                <p>Your access code authorizes this suggestion only. It does not unlock the family tree.</p>
+              </div>
+              <form id="visual-submit-form" class="suggestion-form" novalidate>
+                <div class="visual-submit-fields">
+                  <label class="field">
+                    <span>Your name</span>
+                    <input id="visual-submitter-name" name="submitterName" type="text" maxlength="100" autocomplete="name" required>
+                  </label>
+                  <label class="field">
+                    <span>Email <em>(optional)</em></span>
+                    <input id="visual-submitter-email" name="email" type="email" maxlength="254" autocomplete="email">
+                  </label>
+                  <label class="field">
+                    <span>Relationship <em>(optional)</em></span>
+                    <input id="visual-submitter-relationship" name="relationship" type="text" maxlength="120" placeholder="For example, cousin or grandchild">
+                  </label>
+                  <label class="field visual-submit-comment">
+                    <span>Comment <em>(optional)</em></span>
+                    <textarea id="visual-submitter-comment" name="comment" maxlength="2000" rows="4" placeholder="Add context that is not shown in the visual branch."></textarea>
+                  </label>
+                  <label class="field visual-submit-code">
+                    <span>Submission access code</span>
+                    <input id="visual-submitter-code" name="accessCode" type="password" maxlength="200" autocomplete="off" required>
+                  </label>
+                </div>
+                <div class="privacy-notice" data-privacy-notice>
+                  <p class="privacy-notice-title" data-i18n="pnTitle">Privacy</p>
+                  <p data-privacy-text>What you send here is used only to review updates to the family tree.</p>
+                  <p data-privacy-contact></p>
+                  <p class="privacy-sensitive" data-i18n="pnSensitive">Please do not include sensitive details about living relatives, such as health, religion or political views.</p>
+                  <label class="privacy-consent">
+                    <input id="visual-submitter-consent" name="privacyConsent" type="checkbox" required>
+                    <span data-i18n="pnConsent">I agree that my name, my email (if given) and my suggestion are processed for this purpose.</span>
+                  </label>
+                </div>
+                <p class="status-message" id="visual-submit-status" role="status" aria-live="polite"></p>
+                <div class="suggestion-actions visual-step-actions">
+                  <button class="secondary-button" id="visual-submit-back" type="button">Back to preview</button>
+                  <button class="primary-button" id="visual-submit-button" type="submit">Submit visual suggestion</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="visual-success" id="visual-success" aria-labelledby="visual-success-heading" hidden>
+              <span class="visual-success-icon" aria-hidden="true">✓</span>
+              <div>
+                <p class="visual-step">Suggestion received</p>
+                <h3 id="visual-success-heading">Thank you</h3>
+                <p>Your visual branch was stored as a pending suggestion for review.</p>
+                <p id="visual-success-reference"></p>
+              </div>
+              <button class="primary-button" id="visual-success-close" type="button">Return to Family Tree</button>
+            </section>
+          </section>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="admin-dialog" id="admin-dialog" aria-labelledby="admin-dialog-title">
+    <div class="admin-review-shell">
+      <header class="admin-review-header">
+        <div>
+          <p class="eyebrow">Authenticated review</p>
+          <h2 id="admin-dialog-title">Pending suggestions</h2>
+          <p>Viewing or reviewing a suggestion never changes the canonical family tree.</p>
+        </div>
+        <button class="dialog-close" id="admin-dialog-close" type="button" aria-label="Close administrator review">×</button>
+      </header>
+
+      <section class="admin-auth-view" id="admin-auth-view">
+        <div class="admin-auth-card">
+          <span class="admin-lock-mark" aria-hidden="true">◆</span>
+          <h3>Administrator sign-in required</h3>
+          <p>This is separate from both the family password and the guest submission code.</p>
+          <button class="primary-button" id="admin-sign-in" type="button">Sign in with Cognito</button>
+          <p class="status-message" id="admin-auth-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="admin-workspace" id="admin-workspace" hidden>
+        <div class="admin-workspace-toolbar">
+          <div class="admin-filter-row">
+            <label class="field compact-field">
+              <span>Status</span>
+              <select id="admin-status-filter">
+                <option value="pending">Pending</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+            <label class="field compact-field">
+              <span>Type</span>
+              <select id="admin-type-filter">
+                <option value="">All</option>
+                <option value="text">Text</option>
+                <option value="graph">Visual</option>
+              </select>
+            </label>
+            <button class="secondary-button" id="admin-refresh" type="button">Refresh</button>
+          </div>
+          <div class="admin-session-meta">
+            <span id="admin-session-label"></span>
+            <button class="secondary-button" id="admin-sign-out" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <p class="status-message" id="admin-workspace-status" role="status" aria-live="polite"></p>
+        <div class="admin-review-layout">
+          <aside class="admin-suggestion-rail" aria-label="Suggestions">
+            <div class="admin-suggestion-list" id="admin-suggestion-list"></div>
+            <button class="secondary-button admin-load-more" id="admin-load-more" type="button" hidden>Load more</button>
+          </aside>
+
+          <article class="admin-suggestion-detail" id="admin-suggestion-detail">
+            <div class="admin-empty-detail" id="admin-empty-detail">
+              <h3>Select a suggestion</h3>
+              <p>Choose an item from the side rail to inspect its submitted content.</p>
+            </div>
+
+            <div id="admin-detail-content" hidden>
+              <div class="admin-detail-heading">
+                <div>
+                  <div class="admin-detail-badges">
+                    <span class="visual-node-badge" id="admin-detail-type"></span>
+                    <span class="admin-status-pill" id="admin-detail-status"></span>
+                  </div>
+                  <h3 id="admin-detail-title"></h3>
+                  <p id="admin-detail-id"></p>
+                </div>
+                <time id="admin-detail-date"></time>
+              </div>
+
+              <dl class="admin-submitter-grid">
+                <div><dt>Submitter</dt><dd id="admin-detail-name"></dd></div>
+                <div><dt>Email</dt><dd id="admin-detail-email"></dd></div>
+                <div><dt>Relationship</dt><dd id="admin-detail-relationship"></dd></div>
+              </dl>
+
+              <section class="admin-text-detail" id="admin-text-detail" hidden>
+                <h4>Submitted suggestion</h4>
+                <p id="admin-detail-message"></p>
+              </section>
+
+              <section class="admin-graph-detail" id="admin-graph-detail" hidden>
+                <div class="admin-graph-heading">
+                  <div>
+                    <h4>Visual branch review</h4>
+                    <p id="admin-anchor-id"></p>
+                  </div>
+                  <div class="admin-graph-modes" role="group" aria-label="Graph review mode">
+                    <button class="secondary-button is-active" type="button" data-admin-graph-mode="original">Original</button>
+                    <button class="secondary-button" type="button" data-admin-graph-mode="suggestion">Suggestion</button>
+                    <button class="secondary-button" type="button" data-admin-graph-mode="overlay">Overlay</button>
+                  </div>
+                </div>
+                <div class="admin-graph-stage">
+                  <div class="f3 admin-review-chart" id="admin-review-chart" aria-label="Suggestion review graph"></div>
+                </div>
+                <div class="admin-graph-summary">
+                  <section><h5>Proposed people</h5><ul id="admin-graph-people"></ul></section>
+                  <section><h5>Relationships</h5><ul id="admin-graph-relationships"></ul></section>
+                </div>
+                <details class="admin-patch-preview" id="admin-patch-preview">
+                  <summary>Additive patch preview</summary>
+                  <pre id="admin-patch-json"></pre>
+                </details>
+              </section>
+
+              <section class="admin-review-actions">
+                <label class="field">
+                  <span>Reviewer note <em>(optional)</em></span>
+                  <textarea id="admin-review-note" rows="3" maxlength="2000"></textarea>
+                </label>
+                <p class="status-message" id="admin-review-status" role="status" aria-live="polite"></p>
+                <div class="admin-action-buttons">
+                  <button class="secondary-button" id="admin-mark-pending" type="button">Mark pending</button>
+                  <button class="danger-button" id="admin-reject" type="button">Reject</button>
+                  <button class="primary-button" id="admin-accept" type="button">Accept</button>
+                  <button class="secondary-button" id="admin-download-patch" type="button" hidden>Download patch again</button>
+                </div>
+              </section>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <script src="./assets/vendor/d3.min.js" defer></script>
+  <script src="./assets/vendor/family-chart.js" defer></script>
+  <script src="./assets/site-config.js" defer></script>
+  <script src="./assets/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "suggestionsApiUrl": "",
+  "adminApiUrl": "",
+  "adminAuth": null,
+  "privacyContactEmail": "",
+  "suggestionRetentionDays": 90
+}

@@ -1,0 +1,33 @@
+data/family.private.json
+data/backups/
+.aws-sam/
+samconfig.toml
+node_modules/
+private/
+family-private-draft*.json
+dist/
+dist.build-*/
+dist.previous-*/
+config/local.json
+config/production.local.json
+test-results/
+playwright-report/
+
+# Never commit private family material, secrets, or archives (also enforced by
+# `npm run check:hygiene` in CI). Photos and exports stay out of the repository.
+*.tar
+*.tar.*
+*.gpg
+*.bak
+*.key
+*.pem
+*.crt
+.env
+.env.*
+*.ged
+*.gedcom
+*-export.*
+avatars/
+photos/
+*.heic
+*.ics

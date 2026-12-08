@@ -1,0 +1,26 @@
+[
+  {
+    "id": "parent-a",
+    "living": true,
+    "data": { "gender": "M" },
+    "rels": { "parents": [], "children": ["child"], "spouses": [] }
+  },
+  {
+    "id": "parent-b",
+    "living": true,
+    "data": { "gender": "F" },
+    "rels": { "parents": [], "children": ["child"], "spouses": [] }
+  },
+  {
+    "id": "parent-c",
+    "living": true,
+    "data": { "gender": "M" },
+    "rels": { "parents": [], "children": ["child"], "spouses": [] }
+  },
+  {
+    "id": "child",
+    "living": true,
+    "data": { "gender": "F" },
+    "rels": { "parents": ["parent-a", "parent-b", "parent-c"], "children": [], "spouses": [] }
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "id": "self-spouse",
+    "living": true,
+    "data": { "gender": "F" },
+    "rels": { "parents": [], "children": [], "spouses": ["self-spouse"] }
+  }
+]

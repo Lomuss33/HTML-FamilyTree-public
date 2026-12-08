@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+  <title>Obiteljsko stablo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23b4532a%22/%3E%3Cpath d=%22M12 5v5m0 0H8v3m4-3h4v3M7 15h2v3H7zm8 0h2v3h-2zM11 4h2v2h-2z%22 stroke=%22%23fff%22 fill=%22none%22 stroke-width=%221.6%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Lock screen -->
+  <div id="lock" class="lock" hidden>
+    <div class="lock-langs segmented" id="lock-langs"></div>
+    <form class="lock-card" id="lock-form">
+      <div class="lock-mark" aria-hidden="true"><span data-icon="tree"></span></div>
+      <h1 data-i18n="appTitle"></h1>
+      <p class="hint" data-i18n="prototype"></p>
+      <label class="field">
+        <span data-i18n="password"></span>
+        <input type="text" name="username" autocomplete="username" value="obitelj" hidden>
+        <input id="lock-password" type="password" autocomplete="current-password" data-i18n-ph="passwordHint" required>
+      </label>
+      <label class="check">
+        <input id="lock-remember" type="checkbox" checked>
+        <span><strong data-i18n="rememberDevice"></strong><small data-i18n="rememberHint"></small></span>
+      </label>
+      <button class="primary-button" id="lock-submit" type="submit" data-i18n="unlock"></button>
+    </form>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="app" hidden>
+    <nav class="nav" id="nav">
+      <div class="nav-brand only-desktop"><span data-icon="tree"></span></div>
+      <button data-nav="tree"><span data-icon="tree"></span><span data-i18n="navTree"></span></button>
+      <button data-nav="search"><span data-icon="search"></span><span data-i18n="navSearch"></span></button>
+      <button data-nav="people"><span data-icon="people"></span><span data-i18n="navPeople"></span></button>
+      <button data-nav="me"><span data-icon="me"></span><span data-i18n="navMe"></span></button>
+    </nav>
+
+    <main class="main">
+      <section class="view view-tree" data-view="tree">
+        <header class="tree-bar">
+          <h1 id="tree-title"></h1>
+          <div class="segmented" id="modes" role="group">
+            <button class="seg" data-mode="family" data-i18n="modeFamily"></button>
+            <button class="seg" data-mode="ancestors" data-i18n="modeAncestors"></button>
+            <button class="seg" data-mode="descendants" data-i18n="modeDescendants"></button>
+          </div>
+        </header>
+        <div class="viewport" id="viewport">
+          <div class="canvas" id="canvas">
+            <svg class="links" id="links" aria-hidden="true"></svg>
+            <div class="rows" id="rows"></div>
+          </div>
+        </div>
+        <div class="tree-controls" id="tree-controls">
+          <button class="icon-button" data-tree="me" data-i18n-label="goMe" data-icon="home"></button>
+          <button class="icon-button" data-tree="center" data-i18n-label="center" data-icon="target"></button>
+          <button class="icon-button" data-tree="out" data-i18n-label="zoomOut" data-icon="minus"></button>
+          <button class="icon-button" data-tree="in" data-i18n-label="zoomIn" data-icon="plus"></button>
+        </div>
+      </section>
+
+      <section class="view view-page" data-view="search" hidden>
+        <div class="page">
+          <label class="search-box"><span data-icon="search"></span>
+            <input id="search-input" type="search" autocomplete="off" data-i18n-ph="searchPlaceholder">
+          </label>
+          <ul class="list" id="search-results"></ul>
+        </div>
+      </section>
+
+      <section class="view view-page" data-view="people" hidden>
+        <div class="page">
+          <section class="p-card soon" id="soon"></section>
+          <div class="segmented" id="people-groups" role="group">
+            <button class="seg" data-group="surname" data-i18n="groupSurname"></button>
+            <button class="seg" data-group="generation" data-i18n="groupGeneration"></button>
+            <button class="seg" data-group="place" data-i18n="groupPlace"></button>
+          </div>
+          <ul class="list" id="people-list"></ul>
+        </div>
+      </section>
+
+      <section class="view view-page" data-view="me" hidden>
+        <div class="page" id="me-content"></div>
+      </section>
+    </main>
+
+    <aside class="sheet" id="sheet" data-state="closed" aria-live="polite">
+      <div class="sheet-grab" id="sheet-grab"><span class="sheet-handle"></span></div>
+      <div class="sheet-body" id="profile"></div>
+    </aside>
+  </div>
+
+  <div id="lightbox" class="lightbox" hidden></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

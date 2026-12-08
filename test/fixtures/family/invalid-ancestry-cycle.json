@@ -1,0 +1,14 @@
+[
+  {
+    "id": "person-a",
+    "living": true,
+    "data": { "gender": "M" },
+    "rels": { "parents": ["person-b"], "children": ["person-b"], "spouses": [] }
+  },
+  {
+    "id": "person-b",
+    "living": true,
+    "data": { "gender": "F" },
+    "rels": { "parents": ["person-a"], "children": ["person-a"], "spouses": [] }
+  }
+]

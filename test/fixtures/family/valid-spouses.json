@@ -1,0 +1,14 @@
+[
+  {
+    "id": "spouse-a",
+    "living": true,
+    "data": { "first name": "Alex", "last name": "Example", "birthday": "1970", "avatar": "", "gender": "M" },
+    "rels": { "parents": [], "children": [], "spouses": ["spouse-b"] }
+  },
+  {
+    "id": "spouse-b",
+    "living": true,
+    "data": { "first name": "Blair", "last name": "Example", "birthday": "1972", "avatar": "", "gender": "F" },
+    "rels": { "parents": [], "children": [], "spouses": ["spouse-a"] }
+  }
+]

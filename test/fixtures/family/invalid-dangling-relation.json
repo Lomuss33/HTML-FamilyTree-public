@@ -1,0 +1,8 @@
+[
+  {
+    "id": "person",
+    "living": true,
+    "data": { "gender": "M" },
+    "rels": { "parents": [], "children": ["missing-person"], "spouses": [] }
+  }
+]
