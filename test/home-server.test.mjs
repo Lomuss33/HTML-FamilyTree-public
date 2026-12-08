@@ -64,8 +64,11 @@ test("guest suggestions need the access code, consent and the site origin, and a
   assert.equal(created.status, 201);
   const { id } = await created.json();
   const directory = path.join(dataDir, "suggestions");
-  assert.equal((await stat(directory)).mode & 0o777, 0o700);
-  assert.equal((await stat(path.join(directory, id + ".json"))).mode & 0o777, 0o600);
+  // Unix permissions only: the server runs on Linux; Windows has no POSIX modes.
+  if (process.platform !== "win32") {
+    assert.equal((await stat(directory)).mode & 0o777, 0o700);
+    assert.equal((await stat(path.join(directory, id + ".json"))).mode & 0o777, 0o600);
+  }
 });
 
 test("a global rate limit stops floods without recording visitor addresses", async t => {
